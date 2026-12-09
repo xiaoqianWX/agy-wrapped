@@ -18,7 +18,7 @@ import { buildDashboardPayload, DASHBOARD_PACKAGE } from "./web/adapter";
 import { openExternal, writeDashboard } from "./web/open";
 import { renderDashboardHtml } from "./web/render";
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 
 function printHelp() {
   console.log(`
@@ -31,7 +31,7 @@ USAGE:
 
 OPTIONS:
   --year <YYYY>    Generate wrapped for a specific year (default: current year)
-  --web, -w        Open an interactive dashboard in your browser instead of the card
+  --web, -w        Skip the card and open the interactive dashboard in your browser
   --help, -h       Show this help message
   --version, -v    Show version number
 
@@ -92,7 +92,11 @@ async function main() {
   }
 
   if (values.web) {
-    await runDashboard(requestedYear);
+    if (!(await openDashboard(requestedYear))) {
+      p.cancel();
+      process.exit(1);
+    }
+    p.outro("Enjoy exploring!");
     process.exit(0);
   }
 
@@ -196,6 +200,20 @@ async function main() {
     }
   }
 
+  const shouldOpenDashboard = await p.confirm({
+    message: "Explore conversations, projects and models in your browser?",
+    initialValue: true,
+  });
+
+  if (p.isCancel(shouldOpenDashboard)) {
+    p.outro("Cancelled");
+    process.exit(0);
+  }
+
+  if (shouldOpenDashboard) {
+    await openDashboard(requestedYear);
+  }
+
   const shouldShare = await p.confirm({
     message: "Share on X (Twitter)? Don't forget to attach your image!",
     initialValue: true,
@@ -243,30 +261,30 @@ function generateTweetUrl(stats: WrappedStats): string {
   return url.toString();
 }
 
-async function runDashboard(year: number) {
+/** Build the dashboard, save it to the temp folder and open it. Returns false if there was nothing to open. */
+async function openDashboard(year: number): Promise<boolean> {
   const spinner = p.spinner();
-  spinner.start("Scanning your Antigravity history...");
-  let html: string;
+  spinner.start("Building your dashboard...");
   try {
     const payload = await buildDashboardPayload(year);
     if (payload.usage.length === 0 && payload.prompts.length === 0) {
-      spinner.stop("No data found");
-      p.cancel("No Antigravity activity found in your conversation databases.");
-      return;
+      spinner.stop("No Antigravity activity found in your conversation databases.", 1);
+      return false;
     }
     const fonts = (await loadFonts()).map((font) => ({ weight: Number(font.weight), data: font.data as ArrayBuffer }));
-    html = renderDashboardHtml(payload, fonts);
-    spinner.stop(`Found ${formatNumber(payload.sessions.length)} conversations`);
+    const path = await writeDashboard(DASHBOARD_PACKAGE, year, renderDashboardHtml(payload, fonts));
+    spinner.stop(`Dashboard ready with ${formatNumber(payload.sessions.length)} conversations`);
+    if (await openExternal(path)) {
+      p.log.success(`Opened in your browser (saved at ${path})`);
+    } else {
+      p.log.warn(`Couldn't open your browser. Open this file instead: ${path}`);
+    }
+    return true;
   } catch (error) {
-    spinner.stop("Failed to build the dashboard");
-    p.cancel(`Error: ${error}`);
-    process.exit(1);
+    spinner.stop("Couldn't build the dashboard", 2);
+    p.log.error(String(error));
+    return false;
   }
-
-  const path = await writeDashboard(DASHBOARD_PACKAGE, year, html);
-  p.log.success(`Dashboard saved to ${path}`);
-  const opened = await openExternal(path);
-  p.outro(opened ? "Opened in your browser." : "Open that file in your browser.");
 }
 
 main().catch((error) => {
