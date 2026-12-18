@@ -1,6 +1,6 @@
 import type { ModelStats, ProviderStats, WeekdayActivity, WrappedStats } from "./types";
 import { collectAntigravityUsageData, type AntigravityUsageData, type AntigravityUsageEvent } from "./collector";
-import { calculateRequestCostUSD } from "./pricing";
+import { calculateRequestCostUSD, prefetchOnlinePricing } from "./pricing";
 import { getAntigravityDisplayName } from "./antigravity-models";
 
 const PROVIDER_NAMES: Record<string, string> = {
@@ -11,7 +11,12 @@ const PROVIDER_NAMES: Record<string, string> = {
 };
 
 export async function calculateStats(year: number): Promise<WrappedStats> {
-  return calculateStatsFromData(await collectAntigravityUsageData(), year);
+  const data = await collectAntigravityUsageData();
+  const yearModels = data.events
+    .filter((event) => new Date(event.timestamp).getFullYear() === year)
+    .map((event) => event.model);
+  await prefetchOnlinePricing(yearModels);
+  return calculateStatsFromData(data, year);
 }
 
 export function calculateStatsFromData(data: AntigravityUsageData, year: number): WrappedStats {

@@ -34,6 +34,7 @@ const MODEL_ID_TABLE: Array<[number, number, string]> = [
   [1402, 1402, "claude-opus-5-5"],
   [1417, 1419, "gemini-4-argon"],
   [1427, 1427, "gemini-4-carbon"],
+  [1535, 1535, "gemini-4-neon"],
 ];
 
 // Internal names that are not API slugs.
@@ -52,7 +53,7 @@ const MODEL_ALIASES: Record<string, string> = {
 };
 
 // Effort levels, thinking toggles and plan/rollout tags appended to slugs.
-const VARIANT_SUFFIX = /-(thinking|extra-low|low|medium|high|max|trial|tiered|customtools|maas)$/;
+const VARIANT_SUFFIX = /-(thinking|extra-low|extra-high|xhigh|low|medium|high|max|trial|tiered|customtools|maas)$/;
 const PREFIXES = [
   "publishers/google/models/",
   "models/",
@@ -130,6 +131,7 @@ function normalizeClaude(value: string): string {
 }
 
 const DISPLAY_NAMES: Record<string, string> = {
+  "gemini-4-neon": "Gemini 4 Neon",
   "gemini-4-carbon": "Gemini 4 Carbon",
   "gemini-4-argon": "Gemini 4 Argon",
   "gemini-4-hydrogen": "Gemini 4 Hydrogen",

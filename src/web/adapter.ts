@@ -5,7 +5,7 @@ import logoBase64 from "../../assets/images/antigravity-logo.base64.txt" with { 
 import { getAntigravityDisplayName } from "../antigravity-models";
 import { collectAntigravityUsageData, type AntigravityUsageData } from "../collector";
 import { colors } from "../image/design-tokens";
-import { calculateRequestCostUSD } from "../pricing";
+import { calculateRequestCostUSD, prefetchOnlinePricing } from "../pricing";
 import {
   toDayNumber,
   type DashboardPayload,
@@ -45,6 +45,7 @@ const THEME: DashboardTheme = {
 
 export async function buildDashboardPayload(defaultYear: number, data?: AntigravityUsageData): Promise<DashboardPayload> {
   const { events, conversations } = data ?? (await collectAntigravityUsageData());
+  await prefetchOnlinePricing(events.map((event) => event.model));
 
   const activeIds = new Set<string>(events.map((event) => event.sessionId));
   for (const conversation of conversations) {

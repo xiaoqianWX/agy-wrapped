@@ -125,16 +125,17 @@ No data is sent anywhere. Everything is processed locally.
 
 Antigravity is billed by plan, not per token. The usage cost shown is what the same tokens would
 cost at each provider's API list prices, using the price in effect on the day of each request
-(several Gemini launch prices double later). Prices are versioned in:
+(several Gemini launch prices double later). Known prices and dated rate changes are versioned in:
 
 ```
 src/pricing-data.ts
 ```
 
-Antigravity's internal model names (effort variants like `gemini-4-carbon-high`, rollout tags like
+When a model is missing from that table, `agy-wrapped` falls back lazily to [models.dev](https://models.dev/api.json)
+and then LiteLLM's pricing table. Antigravity's internal model names (effort variants like `gemini-4-carbon-high`, rollout tags like
 `gemini-4-argon-trial`, numeric placeholder IDs, and older aliases like `gemini-3-flash-agent-a`)
-are mapped to their public models in `src/antigravity-models.ts`. Models without a known price
-are still counted in tokens and listed as unpriced.
+are mapped to their public models in `src/antigravity-models.ts`. Models still without a known price
+(or when offline) are counted in tokens and listed as unpriced.
 
 ## Building
 

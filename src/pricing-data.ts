@@ -65,6 +65,9 @@ const claude = (input: number, cacheRead: number, cacheWrite: number, output: nu
 //   (5-minute cache writes). GPT-OSS: Vertex AI model-as-a-service rates.
 export const LOCAL_MODEL_PRICING: Record<string, PricePeriod[]> = {
   // Gemini 4
+  "gemini-4-neon": [
+    { inputCostPerMToken: 3, cachedInputCostPerMToken: 0.15, outputCostPerMToken: 15 },
+  ],
   "gemini-4-carbon": gemini4(),
   "gemini-4-argon": gemini4(),
   "gemini-4-hydrogen": [
@@ -114,6 +117,12 @@ export const LOCAL_MODEL_PRICING: Record<string, PricePeriod[]> = {
   ],
 
   // Claude
+  "claude-fable-5-2": claude(8, 0.2, 10, 40),
+  "claude-mythos-5-2": claude(8, 0.2, 10, 40),
+  "claude-fable-5-1": claude(10, 0.25, 12.5, 50),
+  "claude-mythos-5-1": claude(10, 0.25, 12.5, 50),
+  "claude-fable-5": claude(10, 1, 12.5, 50),
+  "claude-mythos-5": claude(10, 1, 12.5, 50),
   "claude-opus-5-5": claude(4, 0.2, 5, 20),
   "claude-opus-5": claude(5, 0.5, 6.25, 25),
   "claude-opus-4-8": claude(5, 0.5, 6.25, 25),
@@ -127,6 +136,21 @@ export const LOCAL_MODEL_PRICING: Record<string, PricePeriod[]> = {
   "claude-sonnet-4-6": claude(3, 0.3, 3.75, 15),
   "claude-sonnet-4-5": claude(3, 0.3, 3.75, 15),
   "claude-sonnet-4": claude(3, 0.3, 3.75, 15),
+  "claude-haiku-5-5": [
+    {
+      inputCostPerMToken: 0.1,
+      cachedInputCostPerMToken: 0.01,
+      cacheWriteCostPerMToken: 0.125,
+      outputCostPerMToken: 0.5,
+      longContextPricing: {
+        promptTokenThreshold: 100_000,
+        inputCostPerMToken: 0.5,
+        cachedInputCostPerMToken: 0.05,
+        cacheWriteCostPerMToken: 0.625,
+        outputCostPerMToken: 2.5,
+      },
+    },
+  ],
   "claude-haiku-4-5": claude(1, 0.1, 1.25, 5),
 
   // GPT-OSS on Vertex AI

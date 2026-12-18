@@ -18,7 +18,7 @@ import { buildDashboardPayload, DASHBOARD_PACKAGE } from "./web/adapter";
 import { openExternal, writeDashboard } from "./web/open";
 import { renderDashboardHtml } from "./web/render";
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 
 function printHelp() {
   console.log(`
