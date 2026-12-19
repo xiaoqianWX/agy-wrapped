@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 
 import * as p from "@clack/prompts";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { checkAntigravityDataExists } from "./collector";
 import { calculateStats } from "./stats";
-import { generateImage } from "./image/generator";
+import { generateImage, generateTokenRateImage } from "./image/generator";
+import { runCardActionMenu } from "./cli-menu";
 import { displayInTerminal, getTerminalName } from "./terminal/display";
 import { copyImageToClipboard } from "./clipboard";
 import { isWrappedAvailable } from "./utils/dates";
@@ -18,7 +18,7 @@ import { buildDashboardPayload, DASHBOARD_PACKAGE } from "./web/adapter";
 import { openExternal, writeDashboard } from "./web/open";
 import { renderDashboardHtml } from "./web/render";
 
-const VERSION = "0.2.2";
+const VERSION = "0.3.0";
 
 function printHelp() {
   console.log(`
@@ -179,57 +179,17 @@ async function main() {
     p.log.info("You can save the image to disk instead.");
   }
 
-  const defaultPath = join(process.env.HOME || "~", filename);
-
-  const shouldSave = await p.confirm({
-    message: `Save image to ~/${filename}?`,
-    initialValue: true,
+  await runCardActionMenu({
+    wrappedImage: image,
+    wrappedFilename: filename,
+    wrappedCopied: success,
+    hasTokenRate: Boolean(stats.tokenRate),
+    rateFilename: `agy-token-rate-${requestedYear}.png`,
+    generateRateImage: () => generateTokenRateImage(stats.tokenRate!),
+    dashboardHint: "explore conversations, projects & models",
+    openDashboard: () => openDashboard(requestedYear),
+    tweetUrl: generateTweetUrl(stats),
   });
-
-  if (p.isCancel(shouldSave)) {
-    p.outro("Cancelled");
-    process.exit(0);
-  }
-
-  if (shouldSave) {
-    try {
-      await Bun.write(defaultPath, image.fullSize);
-      p.log.success(`Saved to ${defaultPath}`);
-    } catch (error) {
-      p.log.error(`Failed to save: ${error}`);
-    }
-  }
-
-  const shouldOpenDashboard = await p.confirm({
-    message: "Explore conversations, projects and models in your browser?",
-    initialValue: true,
-  });
-
-  if (p.isCancel(shouldOpenDashboard)) {
-    p.outro("Cancelled");
-    process.exit(0);
-  }
-
-  if (shouldOpenDashboard) {
-    await openDashboard(requestedYear);
-  }
-
-  const shouldShare = await p.confirm({
-    message: "Share on X (Twitter)? Don't forget to attach your image!",
-    initialValue: true,
-  });
-
-  if (!p.isCancel(shouldShare) && shouldShare) {
-    const tweetUrl = generateTweetUrl(stats);
-    const opened = await openExternal(tweetUrl);
-    if (opened) {
-      p.log.success("Opened X in your browser.");
-    } else {
-      p.log.warn("Couldn't open browser. Copy this URL:");
-      p.log.info(tweetUrl);
-    }
-    p.log.info("Press CMD / CTRL + V to paste the image.");
-  }
 
   p.outro("Share your wrapped!");
   process.exit(0);

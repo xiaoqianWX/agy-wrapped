@@ -2,6 +2,12 @@ import type { ModelStats, ProviderStats, WeekdayActivity, WrappedStats } from ".
 import { collectAntigravityUsageData, type AntigravityUsageData, type AntigravityUsageEvent } from "./collector";
 import { calculateRequestCostUSD, prefetchOnlinePricing } from "./pricing";
 import { getAntigravityDisplayName } from "./antigravity-models";
+import {
+  buildTokenRateChart,
+  localDayNumber,
+  parseDateKeyToDayNumber,
+  recordDailyModelTokens,
+} from "./rates";
 
 const PROVIDER_NAMES: Record<string, string> = {
   google: "Google",
@@ -54,6 +60,9 @@ export function calculateStatsFromData(data: AntigravityUsageData, year: number)
   let totalCost = 0;
   const unpriced = new Set<string>();
   const modelTokens = new Map<string, number>();
+  const rateDailyTotals = new Map<number, number>();
+  const rateDailyByModel = new Map<number, Map<string, number>>();
+  const nowMs = Date.now();
 
   for (const event of events) {
     const eventTotal = getEventTotal(event);
@@ -72,6 +81,18 @@ export function calculateStatsFromData(data: AntigravityUsageData, year: number)
 
     if (event.model !== "unknown") {
       modelTokens.set(event.model, (modelTokens.get(event.model) || 0) + eventTotal);
+    }
+
+    if (eventTotal > 0 && Number.isFinite(event.timestamp) && event.timestamp <= nowMs) {
+      const namedModel =
+        event.model && event.model !== "unknown" ? getAntigravityDisplayName(event.model) : null;
+      recordDailyModelTokens(
+        rateDailyTotals,
+        rateDailyByModel,
+        localDayNumber(event.timestamp),
+        namedModel,
+        eventTotal
+      );
     }
   }
   const totalTokens = totalInputTokens + totalOutputTokens;
@@ -118,6 +139,21 @@ export function calculateStatsFromData(data: AntigravityUsageData, year: number)
   const firstSessionDate = Number.isFinite(firstSessionTime) ? new Date(firstSessionTime) : new Date();
   const daysSinceFirstSession = Math.floor((Date.now() - firstSessionDate.getTime()) / (1000 * 60 * 60 * 24));
 
+  const activityHintDays = new Set<number>();
+  for (const [dateKey, count] of dailyActivity.entries()) {
+    if (count > 0) {
+      const day = parseDateKeyToDayNumber(dateKey);
+      if (day !== null) activityHintDays.add(day);
+    }
+  }
+  const tokenRate = buildTokenRateChart({
+    year,
+    dailyTotals: rateDailyTotals,
+    dailyByModel: rateDailyByModel,
+    activityHintDays,
+    nowMs,
+  });
+
   return {
     year,
     firstSessionDate,
@@ -143,6 +179,7 @@ export function calculateStatsFromData(data: AntigravityUsageData, year: number)
     dailyActivity,
     mostActiveDay,
     weekdayActivity,
+    tokenRate,
   };
 }
 
